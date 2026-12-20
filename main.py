@@ -54,6 +54,15 @@ class TarefaEntrada(BaseModel):
     prioridade: Prioridade = Prioridade.media
 
 
+class TarefaAtualizacaoParcial(BaseModel):
+    """Campos opcionais para atualizar só parte da tarefa (PATCH)."""
+
+    titulo: str | None = Field(default=None, min_length=1, max_length=120)
+    descricao: str | None = Field(default=None, max_length=500)
+    status: StatusTarefa | None = None
+    prioridade: Prioridade | None = None
+
+
 class TarefaSaida(TarefaEntrada):
     """Dados que a API devolve (inclui id e data de criação)."""
 
@@ -126,3 +135,29 @@ def excluir_tarefa(tarefa_id: int) -> Response:
     if not database.excluir_tarefa(tarefa_id):
         raise HTTPException(status_code=404, detail="Tarefa não encontrada.")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.patch("/tarefas/{tarefa_id}", response_model=TarefaSaida, tags=["tarefas"])
+def atualizar_tarefa_parcialmente(
+    tarefa_id: int, dados: TarefaAtualizacaoParcial
+) -> dict:
+    """Atualiza só os campos enviados, mantendo os demais como estão."""
+    atual = database.buscar_tarefa(tarefa_id)
+    if atual is None:
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada.")
+    alteracoes = dados.model_dump(exclude_unset=True)
+    if not alteracoes:
+        return atual
+    mesclado = {**atual, **alteracoes}
+    tarefa = database.atualizar_tarefa(
+        tarefa_id=tarefa_id,
+        titulo=str(mesclado["titulo"]).strip(),
+        descricao=str(mesclado["descricao"]).strip(),
+        status=mesclado["status"].value
+        if isinstance(mesclado["status"], StatusTarefa)
+        else mesclado["status"],
+        prioridade=mesclado["prioridade"].value
+        if isinstance(mesclado["prioridade"], Prioridade)
+        else mesclado["prioridade"],
+    )
+    return tarefa

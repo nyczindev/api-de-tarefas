@@ -19,7 +19,8 @@ navegador em `/docs`.
 - ➕ `POST /tarefas` — cria uma tarefa (título, descrição, status, prioridade)
 - 📋 `GET /tarefas` — lista todas, com filtro opcional `?status=pendente`
 - 🔎 `GET /tarefas/{id}` — busca uma tarefa pelo id
-- ✏️ `PUT /tarefas/{id}` — atualiza uma tarefa
+- ✏️ `PUT /tarefas/{id}` — atualiza uma tarefa (todos os campos)
+- 🩹 `PATCH /tarefas/{id}` — atualiza só os campos enviados
 - 🗑️ `DELETE /tarefas/{id}` — exclui uma tarefa
 - ❤️ `GET /health` — health check (a API está no ar?)
 - ✅ Validação com Pydantic: título obrigatório (1–120 caracteres),

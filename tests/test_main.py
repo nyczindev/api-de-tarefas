@@ -97,3 +97,22 @@ def test_excluir_tarefa(cliente):
 def test_tarefa_inexistente_retorna_404(cliente):
     assert cliente.get("/tarefas/99999").status_code == 404
     assert cliente.delete("/tarefas/99999").status_code == 404
+
+
+def test_atualizar_parcialmente_com_patch(cliente):
+    criada = cliente.post(
+        "/tarefas", json={"titulo": "Original", "descricao": "manter", "prioridade": "alta"}
+    ).json()
+    resposta = cliente.patch(
+        f"/tarefas/{criada['id']}", json={"status": "concluida"}
+    )
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["status"] == "concluida"
+    assert corpo["titulo"] == "Original"  # campo não enviado continua igual
+    assert corpo["descricao"] == "manter"
+    assert corpo["prioridade"] == "alta"
+
+
+def test_patch_tarefa_inexistente_retorna_404(cliente):
+    assert cliente.patch("/tarefas/99999", json={"status": "concluida"}).status_code == 404
