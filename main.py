@@ -98,9 +98,17 @@ def listar_tarefas(
         alias="status",
         description="Filtra por status: pendente, em_andamento ou concluida",
     ),
+    busca: str | None = Query(
+        default=None, description="Busca texto no título ou na descrição"
+    ),
+    limite: int = Query(default=100, ge=1, le=500, description="Máximo de itens"),
+    deslocamento: int = Query(default=0, ge=0, description="Itens a pular (paginação)"),
 ) -> list[dict]:
     return database.listar_tarefas(
-        status=status_filtro.value if status_filtro else None
+        status=status_filtro.value if status_filtro else None,
+        busca=busca.strip() if busca and busca.strip() else None,
+        limite=limite,
+        deslocamento=deslocamento,
     )
 
 

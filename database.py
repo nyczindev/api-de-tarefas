@@ -59,15 +59,29 @@ def criar_tarefa(titulo: str, descricao: str, status: str, prioridade: str) -> d
     return buscar_tarefa(novo_id)
 
 
-def listar_tarefas(status: str | None = None) -> list[dict]:
+def listar_tarefas(
+    status: str | None = None,
+    busca: str | None = None,
+    limite: int = 100,
+    deslocamento: int = 0,
+) -> list[dict]:
+    """Lista tarefas com filtro de status, busca no título/descrição e paginação."""
     criar_tabela()
+    condicoes: list[str] = []
+    parametros: list = []
+    if status:
+        condicoes.append("status = ?")
+        parametros.append(status)
+    if busca:
+        condicoes.append("(titulo LIKE ? OR descricao LIKE ?)")
+        termo = f"%{busca}%"
+        parametros.extend([termo, termo])
+    onde = f"WHERE {' AND '.join(condicoes)}" if condicoes else ""
     with conectar() as conexao:
-        if status:
-            linhas = conexao.execute(
-                "SELECT * FROM tarefas WHERE status = ? ORDER BY id", (status,)
-            ).fetchall()
-        else:
-            linhas = conexao.execute("SELECT * FROM tarefas ORDER BY id").fetchall()
+        linhas = conexao.execute(
+            f"SELECT * FROM tarefas {onde} ORDER BY id LIMIT ? OFFSET ?",
+            (*parametros, limite, deslocamento),
+        ).fetchall()
     return [_linha_para_dict(linha) for linha in linhas]
 
 

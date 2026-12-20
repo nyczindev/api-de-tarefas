@@ -116,3 +116,22 @@ def test_atualizar_parcialmente_com_patch(cliente):
 
 def test_patch_tarefa_inexistente_retorna_404(cliente):
     assert cliente.patch("/tarefas/99999", json={"status": "concluida"}).status_code == 404
+
+
+def test_buscar_tarefas_por_texto(cliente):
+    cliente.post("/tarefas", json={"titulo": "Estudar FastAPI"})
+    cliente.post("/tarefas", json={"titulo": "Comprar café", "descricao": "para estudar"})
+    cliente.post("/tarefas", json={"titulo": "Treinar"})
+    resposta = cliente.get("/tarefas", params={"busca": "estudar"})
+    titulos = [item["titulo"] for item in resposta.json()]
+    assert titulos == ["Estudar FastAPI", "Comprar café"]
+
+
+def test_paginacao_da_listagem(cliente):
+    for numero in range(5):
+        cliente.post("/tarefas", json={"titulo": f"Tarefa {numero}"})
+    primeira = cliente.get("/tarefas", params={"limite": 2}).json()
+    segunda = cliente.get("/tarefas", params={"limite": 2, "deslocamento": 2}).json()
+    assert [item["titulo"] for item in primeira] == ["Tarefa 0", "Tarefa 1"]
+    assert [item["titulo"] for item in segunda] == ["Tarefa 2", "Tarefa 3"]
+    assert cliente.get("/tarefas", params={"limite": 0}).status_code == 422

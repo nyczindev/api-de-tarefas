@@ -17,7 +17,7 @@ navegador em `/docs`.
 ## Funcionalidades
 
 - ➕ `POST /tarefas` — cria uma tarefa (título, descrição, status, prioridade)
-- 📋 `GET /tarefas` — lista todas, com filtro opcional `?status=pendente`
+- 📋 `GET /tarefas` — lista com filtro `?status=pendente`, busca `?busca=texto` e paginação `?limite=20&deslocamento=0`
 - 🔎 `GET /tarefas/{id}` — busca uma tarefa pelo id
 - ✏️ `PUT /tarefas/{id}` — atualiza uma tarefa (todos os campos)
 - 🩹 `PATCH /tarefas/{id}` — atualiza só os campos enviados
