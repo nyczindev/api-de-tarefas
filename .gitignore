@@ -1,0 +1,10 @@
+# Banco de dados local (gerado ao rodar a API)
+tarefas.db
+*.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/

@@ -1,0 +1,99 @@
+"""Testes da API usando o TestClient do FastAPI.
+
+Rodar a partir da raiz do projeto:
+    python -m pytest -v
+"""
+
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+
+@pytest.fixture()
+def cliente(tmp_path, monkeypatch):
+    """Cliente de teste com banco SQLite temporário e isolado por teste."""
+    banco = tmp_path / "tarefas-teste.db"
+    monkeypatch.setenv("TAREFAS_DB", str(banco))
+    # Importa depois de definir a variável de ambiente
+    from main import app
+
+    with TestClient(app) as cliente_teste:
+        yield cliente_teste
+
+
+def test_health_check(cliente):
+    resposta = cliente.get("/health")
+    assert resposta.status_code == 200
+    assert resposta.json() == {"status": "ok"}
+
+
+def test_criar_e_buscar_tarefa(cliente):
+    resposta = cliente.post(
+        "/tarefas",
+        json={"titulo": "Estudar FastAPI", "prioridade": "alta"},
+    )
+    assert resposta.status_code == 201
+    criada = resposta.json()
+    assert criada["titulo"] == "Estudar FastAPI"
+    assert criada["status"] == "pendente"  # valor padrão
+    assert criada["id"] >= 1
+
+    busca = cliente.get(f"/tarefas/{criada['id']}")
+    assert busca.status_code == 200
+    assert busca.json()["titulo"] == "Estudar FastAPI"
+
+
+def test_titulo_vazio_e_rejeitado(cliente):
+    resposta = cliente.post("/tarefas", json={"titulo": ""})
+    assert resposta.status_code == 422  # erro de validação do Pydantic
+
+
+def test_status_invalido_e_rejeitado(cliente):
+    resposta = cliente.post(
+        "/tarefas", json={"titulo": "Teste", "status": "quase-la"}
+    )
+    assert resposta.status_code == 422
+
+
+def test_listar_e_filtrar_por_status(cliente):
+    cliente.post("/tarefas", json={"titulo": "Tarefa A"})
+    cliente.post(
+        "/tarefas", json={"titulo": "Tarefa B", "status": "concluida"}
+    )
+
+    todas = cliente.get("/tarefas")
+    assert todas.status_code == 200
+    assert len(todas.json()) == 2
+
+    concluidas = cliente.get("/tarefas", params={"status": "concluida"})
+    assert len(concluidas.json()) == 1
+    assert concluidas.json()[0]["titulo"] == "Tarefa B"
+
+
+def test_atualizar_tarefa(cliente):
+    criada = cliente.post("/tarefas", json={"titulo": "Antes"}).json()
+    resposta = cliente.put(
+        f"/tarefas/{criada['id']}",
+        json={"titulo": "Depois", "status": "em_andamento"},
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["titulo"] == "Depois"
+    assert resposta.json()["status"] == "em_andamento"
+
+
+def test_excluir_tarefa(cliente):
+    criada = cliente.post("/tarefas", json={"titulo": "Apagar depois"}).json()
+    resposta = cliente.delete(f"/tarefas/{criada['id']}")
+    assert resposta.status_code == 204
+    assert cliente.get(f"/tarefas/{criada['id']}").status_code == 404
+
+
+def test_tarefa_inexistente_retorna_404(cliente):
+    assert cliente.get("/tarefas/99999").status_code == 404
+    assert cliente.delete("/tarefas/99999").status_code == 404

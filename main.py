@@ -1,0 +1,128 @@
+"""API REST de tarefas com FastAPI + SQLite.
+
+Rodar localmente:
+    uvicorn main:app --reload
+
+Depois abra http://127.0.0.1:8000/docs para testar pelo navegador
+(documentação automática gerada pelo FastAPI).
+"""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from enum import Enum
+
+from fastapi import FastAPI, HTTPException, Query, Response, status
+from pydantic import BaseModel, Field
+
+import database
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Roda uma vez quando a API sobe: garante que a tabela existe.
+    database.criar_tabela()
+    yield
+
+
+app = FastAPI(
+    title="API de Tarefas",
+    description="CRUD de tarefas com FastAPI e SQLite. Projeto de estudos.",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+
+class StatusTarefa(str, Enum):
+    pendente = "pendente"
+    em_andamento = "em_andamento"
+    concluida = "concluida"
+
+
+class Prioridade(str, Enum):
+    baixa = "baixa"
+    media = "media"
+    alta = "alta"
+
+
+class TarefaEntrada(BaseModel):
+    """Dados que o cliente envia ao criar/atualizar uma tarefa."""
+
+    titulo: str = Field(min_length=1, max_length=120, examples=["Estudar FastAPI"])
+    descricao: str = Field(default="", max_length=500)
+    status: StatusTarefa = StatusTarefa.pendente
+    prioridade: Prioridade = Prioridade.media
+
+
+class TarefaSaida(TarefaEntrada):
+    """Dados que a API devolve (inclui id e data de criação)."""
+
+    id: int
+    criada_em: str
+
+
+@app.get("/health", tags=["sistema"])
+def health_check() -> dict:
+    """Verifica se a API está no ar."""
+    return {"status": "ok"}
+
+
+@app.post(
+    "/tarefas",
+    response_model=TarefaSaida,
+    status_code=status.HTTP_201_CREATED,
+    tags=["tarefas"],
+)
+def criar_tarefa(dados: TarefaEntrada) -> dict:
+    return database.criar_tarefa(
+        titulo=dados.titulo.strip(),
+        descricao=dados.descricao.strip(),
+        status=dados.status.value,
+        prioridade=dados.prioridade.value,
+    )
+
+
+@app.get("/tarefas", response_model=list[TarefaSaida], tags=["tarefas"])
+def listar_tarefas(
+    status_filtro: StatusTarefa | None = Query(
+        default=None,
+        alias="status",
+        description="Filtra por status: pendente, em_andamento ou concluida",
+    ),
+) -> list[dict]:
+    return database.listar_tarefas(
+        status=status_filtro.value if status_filtro else None
+    )
+
+
+@app.get("/tarefas/{tarefa_id}", response_model=TarefaSaida, tags=["tarefas"])
+def buscar_tarefa(tarefa_id: int) -> dict:
+    tarefa = database.buscar_tarefa(tarefa_id)
+    if tarefa is None:
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada.")
+    return tarefa
+
+
+@app.put("/tarefas/{tarefa_id}", response_model=TarefaSaida, tags=["tarefas"])
+def atualizar_tarefa(tarefa_id: int, dados: TarefaEntrada) -> dict:
+    tarefa = database.atualizar_tarefa(
+        tarefa_id=tarefa_id,
+        titulo=dados.titulo.strip(),
+        descricao=dados.descricao.strip(),
+        status=dados.status.value,
+        prioridade=dados.prioridade.value,
+    )
+    if tarefa is None:
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada.")
+    return tarefa
+
+
+@app.delete(
+    "/tarefas/{tarefa_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["tarefas"],
+)
+def excluir_tarefa(tarefa_id: int) -> Response:
+    if not database.excluir_tarefa(tarefa_id):
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada.")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
