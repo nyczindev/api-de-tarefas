@@ -1,6 +1,6 @@
 # ✅ API de Tarefas
 
-[![tests](https://github.com/nyczindev/api-de-tarefas/actions/workflows/tests.yml/badge.svg)](https://github.com/nyczindev/api-de-tarefas/actions/workflows/tests.yml)
+[![tests](https://github.com/nyczindev/api-de-tarefas/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nyczindev/api-de-tarefas/actions/workflows/tests.yml)
 
 API REST de tarefas (to-do list) feita com **FastAPI** e **SQLite**:
 criar, listar, buscar, atualizar e excluir tarefas, com validação de
