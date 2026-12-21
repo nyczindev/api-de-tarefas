@@ -21,6 +21,7 @@ navegador em `/docs`.
 - 🔎 `GET /tarefas/{id}` — busca uma tarefa pelo id
 - ✏️ `PUT /tarefas/{id}` — atualiza uma tarefa (todos os campos)
 - 🩹 `PATCH /tarefas/{id}` — atualiza só os campos enviados
+- 📊 `GET /tarefas/resumo` — total de tarefas por status e prioridade
 - 🗑️ `DELETE /tarefas/{id}` — exclui uma tarefa
 - ❤️ `GET /health` — health check (a API está no ar?)
 - ✅ Validação com Pydantic: título obrigatório (1–120 caracteres),

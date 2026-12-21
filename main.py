@@ -112,6 +112,18 @@ def listar_tarefas(
     )
 
 
+@app.get("/tarefas/resumo", tags=["tarefas"])
+def resumo_tarefas() -> dict:
+    """Conta tarefas por status e prioridade (visão rápida da lista)."""
+    tarefas = database.listar_tarefas(status=None, busca=None, limite=500, deslocamento=0)
+    por_status = {item.value: 0 for item in StatusTarefa}
+    por_prioridade = {item.value: 0 for item in Prioridade}
+    for tarefa in tarefas:
+        por_status[tarefa["status"]] = por_status.get(tarefa["status"], 0) + 1
+        por_prioridade[tarefa["prioridade"]] = por_prioridade.get(tarefa["prioridade"], 0) + 1
+    return {"total": len(tarefas), "por_status": por_status, "por_prioridade": por_prioridade}
+
+
 @app.get("/tarefas/{tarefa_id}", response_model=TarefaSaida, tags=["tarefas"])
 def buscar_tarefa(tarefa_id: int) -> dict:
     tarefa = database.buscar_tarefa(tarefa_id)

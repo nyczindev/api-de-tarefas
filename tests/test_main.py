@@ -135,3 +135,15 @@ def test_paginacao_da_listagem(cliente):
     assert [item["titulo"] for item in primeira] == ["Tarefa 0", "Tarefa 1"]
     assert [item["titulo"] for item in segunda] == ["Tarefa 2", "Tarefa 3"]
     assert cliente.get("/tarefas", params={"limite": 0}).status_code == 422
+
+
+def test_resumo_conta_por_status_e_prioridade(cliente):
+    cliente.post("/tarefas", json={"titulo": "A", "prioridade": "alta"})
+    cliente.post("/tarefas", json={"titulo": "B", "status": "concluida"})
+    resposta = cliente.get("/tarefas/resumo")
+    assert resposta.status_code == 200
+    dados = resposta.json()
+    assert dados["total"] == 2
+    assert dados["por_status"]["pendente"] == 1
+    assert dados["por_status"]["concluida"] == 1
+    assert dados["por_prioridade"]["alta"] == 1
