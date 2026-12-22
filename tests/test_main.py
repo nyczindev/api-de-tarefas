@@ -170,3 +170,68 @@ def test_filtro_por_prioridade(cliente):
     cliente.post("/tarefas", json={"titulo": "Calma", "prioridade": "baixa"})
     dados = cliente.get("/tarefas", params={"prioridade": "alta"}).json()
     assert [t["titulo"] for t in dados] == ["Urgente"]
+
+
+def test_patch_com_null_e_rejeitado_e_nao_altera(cliente):
+    # Omitir o campo mantém o valor; enviar null é erro (422).
+    # Antes: {"titulo": null} gravava o texto "None" e
+    # {"status": null} derrubava a rota com 500.
+    criada = cliente.post(
+        "/tarefas",
+        json={
+            "titulo": "Original",
+            "descricao": "manter",
+            "status": "em_andamento",
+            "prioridade": "alta",
+        },
+    ).json()
+    for campo in ("titulo", "descricao", "status", "prioridade"):
+        resposta = cliente.patch(f"/tarefas/{criada['id']}", json={campo: None})
+        assert resposta.status_code == 422, campo
+    # Depois das 4 tentativas inválidas, a tarefa continua intacta.
+    assert cliente.get(f"/tarefas/{criada['id']}").json() == criada
+
+
+def test_resumo_conta_mais_de_500_tarefas(cliente):
+    # Insere direto no banco para passar de 500 sem 501 requisições.
+    # Antes o resumo listava no máximo 500 e contava em Python,
+    # então respondia total=500 com 603 tarefas gravadas.
+    import database
+
+    linhas = [
+        (f"Tarefa {numero}", "", "pendente", "media", "2026-12-22T00:00:00+00:00")
+        for numero in range(400)
+    ] + [
+        (f"Feita {numero}", "", "concluida", "alta", "2026-12-22T00:00:00+00:00")
+        for numero in range(101)
+    ]
+    with database.conectar() as conexao:
+        conexao.executemany(
+            "INSERT INTO tarefas (titulo, descricao, status, prioridade, criada_em) "
+            "VALUES (?, ?, ?, ?, ?)",
+            linhas,
+        )
+    dados = cliente.get("/tarefas/resumo").json()
+    assert dados["total"] == 501
+    assert dados["por_status"]["pendente"] == 400
+    assert dados["por_status"]["concluida"] == 101
+    assert dados["por_status"]["em_andamento"] == 0
+    assert dados["por_prioridade"]["media"] == 400
+    assert dados["por_prioridade"]["alta"] == 101
+
+
+def test_busca_trata_curingas_do_like_como_texto(cliente):
+    # %, _ e \ são curingas do LIKE: na busca eles são texto literal.
+    cliente.post("/tarefas", json={"titulo": "100% pronto"})
+    cliente.post("/tarefas", json={"titulo": "1000 coisas"})
+    cliente.post("/tarefas", json={"titulo": "arquivo_final"})
+    cliente.post("/tarefas", json={"titulo": "arquivoXfinal"})
+    cliente.post("/tarefas", json={"titulo": "pasta\\arquivo"})
+
+    def titulos(termo):
+        resposta = cliente.get("/tarefas", params={"busca": termo})
+        return [item["titulo"] for item in resposta.json()]
+
+    assert titulos("%") == ["100% pronto"]
+    assert titulos("_") == ["arquivo_final"]
+    assert titulos("\\") == ["pasta\\arquivo"]

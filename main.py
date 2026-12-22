@@ -64,12 +64,28 @@ class TarefaEntrada(BaseModel):
 
 
 class TarefaAtualizacaoParcial(BaseModel):
-    """Campos opcionais para atualizar só parte da tarefa (PATCH)."""
+    """Campos opcionais para atualizar só parte da tarefa (PATCH).
+
+    Omitir um campo significa "manter o valor atual". Enviar o campo
+    com ``null`` é erro de validação (422): sem isso, ``{"titulo": null}``
+    gravava o texto "None" e ``{"status": null}`` derrubava a rota (500).
+    """
 
     titulo: str | None = Field(default=None, min_length=1, max_length=120)
     descricao: str | None = Field(default=None, max_length=500)
     status: StatusTarefa | None = None
     prioridade: Prioridade | None = None
+
+    @field_validator("titulo", "descricao", "status", "prioridade", mode="before")
+    @classmethod
+    def null_explicito_e_rejeitado(cls, valor):
+        # O validador não roda para campo omitido (default), só para
+        # valor enviado: aqui, None só pode ser null explícito no JSON.
+        if valor is None:
+            raise ValueError(
+                "Campo não pode ser null; omita o campo para manter o valor atual."
+            )
+        return valor
 
     @field_validator("titulo")
     @classmethod
@@ -139,14 +155,22 @@ def listar_tarefas(
 
 @app.get("/tarefas/resumo", tags=["tarefas"])
 def resumo_tarefas() -> dict:
-    """Conta tarefas por status e prioridade (visão rápida da lista)."""
-    tarefas = database.listar_tarefas(status=None, busca=None, limite=500, deslocamento=0)
+    """Conta tarefas por status e prioridade (visão rápida da lista).
+
+    A contagem é feita no banco (COUNT/GROUP BY), sem limite de itens:
+    listar até 500 e contar em Python mentia acima de 500 tarefas.
+    """
+    contagem = database.resumo()
+    # Garante todas as chaves mesmo quando um status/prioridade tem 0.
     por_status = {item.value: 0 for item in StatusTarefa}
+    por_status.update(contagem["por_status"])
     por_prioridade = {item.value: 0 for item in Prioridade}
-    for tarefa in tarefas:
-        por_status[tarefa["status"]] = por_status.get(tarefa["status"], 0) + 1
-        por_prioridade[tarefa["prioridade"]] = por_prioridade.get(tarefa["prioridade"], 0) + 1
-    return {"total": len(tarefas), "por_status": por_status, "por_prioridade": por_prioridade}
+    por_prioridade.update(contagem["por_prioridade"])
+    return {
+        "total": contagem["total"],
+        "por_status": por_status,
+        "por_prioridade": por_prioridade,
+    }
 
 
 @app.get("/tarefas/{tarefa_id}", response_model=TarefaSaida, tags=["tarefas"])

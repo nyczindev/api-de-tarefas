@@ -77,8 +77,15 @@ def listar_tarefas(
         condicoes.append("prioridade = ?")
         parametros.append(prioridade)
     if busca:
-        condicoes.append("(titulo LIKE ? OR descricao LIKE ?)")
-        termo = f"%{busca}%"
+        # %, _ e \ são curingas do LIKE: escapar para a busca ser texto
+        # literal (buscar "%" só acha quem tem % no título/descrição).
+        escapado = (
+            busca.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        )
+        condicoes.append(
+            "(titulo LIKE ? ESCAPE '\\' OR descricao LIKE ? ESCAPE '\\')"
+        )
+        termo = f"%{escapado}%"
         parametros.extend([termo, termo])
     onde = f"WHERE {' AND '.join(condicoes)}" if condicoes else ""
     with conectar() as conexao:
@@ -87,6 +94,32 @@ def listar_tarefas(
             (*parametros, limite, deslocamento),
         ).fetchall()
     return [_linha_para_dict(linha) for linha in linhas]
+
+
+def resumo() -> dict:
+    """Conta TODAS as tarefas por status e prioridade, direto no SQL.
+
+    Usa COUNT(*) + GROUP BY em vez de listar itens e contar em Python,
+    então o total continua certo mesmo com mais de 500 tarefas.
+    """
+    criar_tabela()
+    with conectar() as conexao:
+        total = conexao.execute("SELECT COUNT(*) FROM tarefas").fetchone()[0]
+        por_status = {
+            linha["status"]: linha["quantidade"]
+            for linha in conexao.execute(
+                "SELECT status, COUNT(*) AS quantidade "
+                "FROM tarefas GROUP BY status"
+            )
+        }
+        por_prioridade = {
+            linha["prioridade"]: linha["quantidade"]
+            for linha in conexao.execute(
+                "SELECT prioridade, COUNT(*) AS quantidade "
+                "FROM tarefas GROUP BY prioridade"
+            )
+        }
+    return {"total": total, "por_status": por_status, "por_prioridade": por_prioridade}
 
 
 def buscar_tarefa(tarefa_id: int) -> dict | None:
