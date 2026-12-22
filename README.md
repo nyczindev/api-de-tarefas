@@ -19,6 +19,7 @@ navegador em `/docs`.
 ## Funcionalidades
 
 - ➕ `POST /tarefas` — cria uma tarefa (título, descrição, status, prioridade)
+- 🎯 Filtro por prioridade na listagem (`?prioridade=alta`)
 - 📋 `GET /tarefas` — lista com filtro `?status=pendente`, busca `?busca=texto` e paginação `?limite=20&deslocamento=0`
 - 🔎 `GET /tarefas/{id}` — busca uma tarefa pelo id
 - ✏️ `PUT /tarefas/{id}` — atualiza uma tarefa (todos os campos)
@@ -154,3 +155,8 @@ api-de-tarefas/
 Próximos passos que quero explorar: autenticação simples, paginação na
 listagem e conectar esta API a um front-end (juntando com o que aprendi
 de HTML/CSS/JavaScript).
+
+## Changelog
+
+- **v1.1.0** (21/12/2026) — 🎯 Filtro por prioridade na listagem (`?prioridade=alta`)
+- **v1.0.0** (21/12/2026) — primeira versão pública, com release para download.

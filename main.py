@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="API de Tarefas",
     description="CRUD de tarefas com FastAPI e SQLite. Projeto de estudos.",
-    version="1.0.0",
+    version="1.1.0",
     lifespan=lifespan,
 )
 
@@ -98,6 +98,11 @@ def listar_tarefas(
         alias="status",
         description="Filtra por status: pendente, em_andamento ou concluida",
     ),
+    prioridade_filtro: Prioridade | None = Query(
+        default=None,
+        alias="prioridade",
+        description="Filtra por prioridade: baixa, media ou alta",
+    ),
     busca: str | None = Query(
         default=None, description="Busca texto no título ou na descrição"
     ),
@@ -106,6 +111,7 @@ def listar_tarefas(
 ) -> list[dict]:
     return database.listar_tarefas(
         status=status_filtro.value if status_filtro else None,
+        prioridade=prioridade_filtro.value if prioridade_filtro else None,
         busca=busca.strip() if busca and busca.strip() else None,
         limite=limite,
         deslocamento=deslocamento,

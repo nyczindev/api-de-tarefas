@@ -61,6 +61,7 @@ def criar_tarefa(titulo: str, descricao: str, status: str, prioridade: str) -> d
 
 def listar_tarefas(
     status: str | None = None,
+    prioridade: str | None = None,
     busca: str | None = None,
     limite: int = 100,
     deslocamento: int = 0,
@@ -72,6 +73,9 @@ def listar_tarefas(
     if status:
         condicoes.append("status = ?")
         parametros.append(status)
+    if prioridade:
+        condicoes.append("prioridade = ?")
+        parametros.append(prioridade)
     if busca:
         condicoes.append("(titulo LIKE ? OR descricao LIKE ?)")
         termo = f"%{busca}%"

@@ -147,3 +147,10 @@ def test_resumo_conta_por_status_e_prioridade(cliente):
     assert dados["por_status"]["pendente"] == 1
     assert dados["por_status"]["concluida"] == 1
     assert dados["por_prioridade"]["alta"] == 1
+
+
+def test_filtro_por_prioridade(cliente):
+    cliente.post("/tarefas", json={"titulo": "Urgente", "prioridade": "alta"})
+    cliente.post("/tarefas", json={"titulo": "Calma", "prioridade": "baixa"})
+    dados = cliente.get("/tarefas", params={"prioridade": "alta"}).json()
+    assert [t["titulo"] for t in dados] == ["Urgente"]
