@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="API de Tarefas" width="100%"></p>
+<p align="center"><img src="docs/banner.png" alt="API de Tarefas" width="100%"></p>
 
 <p align="center"><a href="https://github.com/nyczindev/api-de-tarefas/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/nyczindev/api-de-tarefas/actions/workflows/tests.yml/badge.svg?branch=main"></a> <a href="https://github.com/nyczindev/api-de-tarefas/releases"><img alt="Release" src="https://img.shields.io/github/v/release/nyczindev/api-de-tarefas?label=release&color=0f766e"></a> <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a> <a href="#tecnologias"><img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-SQLite-14b8a6.svg"></a></p>
 
