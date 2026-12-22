@@ -27,7 +27,8 @@ navegador em `/docs`.
 - 📊 `GET /tarefas/resumo` — total de tarefas por status e prioridade
 - 🗑️ `DELETE /tarefas/{id}` — exclui uma tarefa
 - ❤️ `GET /health` — health check (a API está no ar?)
-- ✅ Validação com Pydantic: título obrigatório (1–120 caracteres),
+- ✅ Validação com Pydantic: título obrigatório (1–120 caracteres, só
+  espaços é rejeitado com `422` e espaços nas bordas são removidos),
   status e prioridade só aceitam valores conhecidos
 - 💾 Persistência em SQLite usando o `sqlite3` da biblioteca padrão
 - 📖 Documentação interativa automática em `/docs`

@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from enum import Enum
 
 from fastapi import FastAPI, HTTPException, Query, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 import database
 
@@ -53,6 +53,15 @@ class TarefaEntrada(BaseModel):
     status: StatusTarefa = StatusTarefa.pendente
     prioridade: Prioridade = Prioridade.media
 
+    @field_validator("titulo")
+    @classmethod
+    def titulo_nao_pode_ser_so_espacos(cls, valor: str) -> str:
+        # "   " tem tamanho >= 1, mas viraria título vazio depois do strip.
+        limpo = valor.strip()
+        if not limpo:
+            raise ValueError("O título não pode ser só espaços.")
+        return limpo
+
 
 class TarefaAtualizacaoParcial(BaseModel):
     """Campos opcionais para atualizar só parte da tarefa (PATCH)."""
@@ -61,6 +70,16 @@ class TarefaAtualizacaoParcial(BaseModel):
     descricao: str | None = Field(default=None, max_length=500)
     status: StatusTarefa | None = None
     prioridade: Prioridade | None = None
+
+    @field_validator("titulo")
+    @classmethod
+    def titulo_nao_pode_ser_so_espacos(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        limpo = valor.strip()
+        if not limpo:
+            raise ValueError("O título não pode ser só espaços.")
+        return limpo
 
 
 class TarefaSaida(TarefaEntrada):

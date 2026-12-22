@@ -54,6 +54,22 @@ def test_titulo_vazio_e_rejeitado(cliente):
     assert resposta.status_code == 422  # erro de validação do Pydantic
 
 
+def test_titulo_so_com_espacos_e_rejeitado(cliente):
+    # "   " passa no min_length=1, mas não é um título de verdade.
+    assert cliente.post("/tarefas", json={"titulo": "   "}).status_code == 422
+    criada = cliente.post("/tarefas", json={"titulo": "Válida"}).json()
+    resposta = cliente.patch(f"/tarefas/{criada['id']}", json={"titulo": "  "})
+    assert resposta.status_code == 422
+    # A tarefa original continua intacta depois da tentativa inválida.
+    assert cliente.get(f"/tarefas/{criada['id']}").json()["titulo"] == "Válida"
+
+
+def test_titulo_com_espacos_nas_bordas_e_normalizado(cliente):
+    resposta = cliente.post("/tarefas", json={"titulo": "  Estudar FastAPI  "})
+    assert resposta.status_code == 201
+    assert resposta.json()["titulo"] == "Estudar FastAPI"
+
+
 def test_status_invalido_e_rejeitado(cliente):
     resposta = cliente.post(
         "/tarefas", json={"titulo": "Teste", "status": "quase-la"}
