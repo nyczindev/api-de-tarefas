@@ -1,5 +1,7 @@
 fastapi>=0.110
 uvicorn>=0.29
-# Só para rodar os testes (TestClient usa o httpx por baixo)
+# pytest/httpx tambem aqui porque o CI (.github/workflows/tests.yml)
+# instala este arquivo; ao trocar o CI para requirements-dev.txt,
+# remover as duas linhas abaixo daqui.
 httpx>=0.27
 pytest>=8.0

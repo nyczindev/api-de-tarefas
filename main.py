@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from enum import Enum
 
 from fastapi import FastAPI, HTTPException, Query, Response, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import database
 
@@ -48,6 +48,11 @@ class Prioridade(str, Enum):
 class TarefaEntrada(BaseModel):
     """Dados que o cliente envia ao criar/atualizar uma tarefa."""
 
+    # Campo desconhecido é erro (422), não silêncio: um cliente que
+    # envia "prioridadee" (typo) precisa saber que nada foi gravado
+    # daquele campo, em vez de receber 201 achando que funcionou.
+    model_config = ConfigDict(extra="forbid")
+
     titulo: str = Field(min_length=1, max_length=120, examples=["Estudar FastAPI"])
     descricao: str = Field(default="", max_length=500)
     status: StatusTarefa = StatusTarefa.pendente
@@ -69,7 +74,10 @@ class TarefaAtualizacaoParcial(BaseModel):
     Omitir um campo significa "manter o valor atual". Enviar o campo
     com ``null`` é erro de validação (422): sem isso, ``{"titulo": null}``
     gravava o texto "None" e ``{"status": null}`` derrubava a rota (500).
+    Campo desconhecido também é 422 (``extra="forbid"``), igual ao POST.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     titulo: str | None = Field(default=None, min_length=1, max_length=120)
     descricao: str | None = Field(default=None, max_length=500)

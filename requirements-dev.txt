@@ -1,0 +1,7 @@
+# Dependências de desenvolvimento/teste (inclui as de produção).
+# Para rodar só a API, basta: pip install -r requirements.txt
+# Para rodar os testes:        pip install -r requirements-dev.txt
+-r requirements.txt
+# Só para rodar os testes (TestClient usa o httpx por baixo)
+httpx>=0.27
+pytest>=8.0

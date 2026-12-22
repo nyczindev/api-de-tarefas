@@ -29,7 +29,8 @@ navegador em `/docs`.
 - ❤️ `GET /health` — health check (a API está no ar?)
 - ✅ Validação com Pydantic: título obrigatório (1–120 caracteres, só
   espaços é rejeitado com `422` e espaços nas bordas são removidos),
-  status e prioridade só aceitam valores conhecidos
+  status e prioridade só aceitam valores conhecidos e campo
+  desconhecido no JSON também é `422` (typo não passa em silêncio)
 - 💾 Persistência em SQLite usando o `sqlite3` da biblioteca padrão
 - 📖 Documentação interativa automática em `/docs`
 
@@ -53,8 +54,10 @@ python -m venv .venv
 # Windows:  .venv\Scripts\activate
 # Linux/Mac: source .venv/bin/activate
 
-# 3. Instale as dependências
+# 3. Instale as dependências (só as da API)
 pip install -r requirements.txt
+# Para rodar os testes, instale também as de desenvolvimento:
+# pip install -r requirements-dev.txt
 
 # 4. Suba a API
 uvicorn main:app --reload
@@ -115,12 +118,19 @@ enviar dados inválidos retorna `422` com a explicação do erro.
 ## Testes
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
 Os testes usam um banco SQLite temporário (variável de ambiente
 `TAREFAS_DB`), então não sujam o seu `tarefas.db`. Eles cobrem o CRUD
-completo, o filtro por status, as validações e os erros 404/422.
+completo (incluindo atualização parcial com `PATCH` e `PATCH` com
+`null` sendo rejeitado), os filtros por status e por prioridade, a
+busca por texto (com `%`/`_` tratados como texto literal, não curinga
+do `LIKE`), a paginação (`limite`/`deslocamento`, inclusive os limites
+inválidos), o resumo por status/prioridade (inclusive com mais de 500
+tarefas), as validações (título vazio/só espaços/no limite de 120
+caracteres, status inválido, campo desconhecido) e os erros 404/422.
 
 ## Estrutura do projeto
 
@@ -128,12 +138,15 @@ completo, o filtro por status, as validações e os erros 404/422.
 api-de-tarefas/
 ├── main.py            # rotas da API e modelos Pydantic (FastAPI)
 ├── database.py        # acesso ao SQLite (criar tabela + CRUD em SQL)
-├── requirements.txt   # dependências
+├── requirements.txt       # dependências da API (produção)
+├── requirements-dev.txt   # dependências de teste (pytest + httpx)
 ├── tests/
-│   └── test_main.py   # testes com TestClient + pytest
-├── .gitignore         # ignora o tarefas.db e o .venv
-├── .github/workflows/  # CI: roda os testes a cada push (GitHub Actions)
-├── LICENSE             # licença MIT
+│   └── test_main.py       # testes com TestClient + pytest
+├── docs/                  # banner e imagem de compartilhamento
+├── .gitignore             # ignora o tarefas.db e o .venv
+├── .github/workflows/     # CI: roda os testes a cada push (GitHub Actions)
+├── CONTRIBUTING.md        # como contribuir
+├── LICENSE                # licença MIT
 └── README.md
 ```
 
@@ -143,8 +156,9 @@ api-de-tarefas/
   tarefas. É um projeto de estudos, não um serviço pronto para produção.
 - O SQLite aguenta bem um usuário/uso leve; com muitos acessos simultâneos,
   o caminho seria um banco como PostgreSQL.
-- A atualização é completa (`PUT`): para mudar um campo só, é preciso
-  enviar a tarefa inteira.
+- Atualizar dá para fazer de dois jeitos: `PUT` envia a tarefa inteira
+  e `PATCH` muda só os campos enviados (omitir mantém o valor; enviar
+  `null` é erro `422`).
 
 ## O que eu aprendi / próximos passos
 
@@ -153,9 +167,10 @@ api-de-tarefas/
 - SQL básico na prática: `CREATE TABLE`, `INSERT`, `SELECT`, `UPDATE`, `DELETE`
 - Testar API sem subir servidor, com `TestClient` e banco temporário
 
-Próximos passos que quero explorar: autenticação simples, paginação na
-listagem e conectar esta API a um front-end (juntando com o que aprendi
-de HTML/CSS/JavaScript).
+Próximos passos que quero explorar: autenticação simples e conectar
+esta API a um front-end (juntando com o que aprendi de
+HTML/CSS/JavaScript). A paginação da listagem (`limite`/`deslocamento`)
+já está pronta.
 
 ## Changelog
 

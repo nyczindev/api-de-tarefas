@@ -235,3 +235,60 @@ def test_busca_trata_curingas_do_like_como_texto(cliente):
     assert titulos("%") == ["100% pronto"]
     assert titulos("_") == ["arquivo_final"]
     assert titulos("\\") == ["pasta\\arquivo"]
+
+
+def test_put_tarefa_inexistente_retorna_404(cliente):
+    resposta = cliente.put(
+        "/tarefas/99999", json={"titulo": "Não existe", "status": "concluida"}
+    )
+    assert resposta.status_code == 404
+
+
+def test_paginacao_fora_dos_limites_e_rejeitada(cliente):
+    # limite vai de 1 a 500 e deslocamento não pode ser negativo.
+    assert cliente.get("/tarefas", params={"limite": 501}).status_code == 422
+    assert cliente.get("/tarefas", params={"deslocamento": -1}).status_code == 422
+    # As bordas válidas continuam funcionando.
+    assert cliente.get("/tarefas", params={"limite": 500}).status_code == 200
+    assert cliente.get("/tarefas", params={"deslocamento": 0}).status_code == 200
+
+
+def test_titulo_no_limite_de_120_caracteres(cliente):
+    assert cliente.post("/tarefas", json={"titulo": "a" * 120}).status_code == 201
+    assert cliente.post("/tarefas", json={"titulo": "a" * 121}).status_code == 422
+
+
+def test_campo_desconhecido_e_rejeitado(cliente):
+    # extra="forbid": typo no nome do campo vira 422 em vez de ser
+    # ignorado em silêncio com a tarefa criada sem aquele dado.
+    resposta = cliente.post(
+        "/tarefas", json={"titulo": "Teste", "prioridadee": "alta"}
+    )
+    assert resposta.status_code == 422
+    criada = cliente.post("/tarefas", json={"titulo": "Teste"}).json()
+    assert (
+        cliente.put(
+            f"/tarefas/{criada['id']}",
+            json={"titulo": "Teste", "cor": "azul"},
+        ).status_code
+        == 422
+    )
+    assert (
+        cliente.patch(f"/tarefas/{criada['id']}", json={"cor": "azul"}).status_code
+        == 422
+    )
+    # E a tarefa continua intacta depois das tentativas inválidas.
+    assert cliente.get(f"/tarefas/{criada['id']}").json() == criada
+
+
+def test_conexao_do_banco_e_fechada_ao_sair_do_with(cliente):
+    # O context manager da conexão sqlite3 só faz commit/rollback e
+    # NÃO fecha; database.conectar() fecha de verdade no fim do with.
+    import sqlite3
+
+    import database
+
+    with database.conectar() as conexao:
+        conexao.execute("SELECT 1")
+    with pytest.raises(sqlite3.ProgrammingError):
+        conexao.execute("SELECT 1")

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 # Dá para trocar o arquivo do banco pela variável de ambiente TAREFAS_DB
@@ -19,10 +20,24 @@ def caminho_do_banco() -> str:
     return os.environ.get("TAREFAS_DB", CAMINHO_PADRAO)
 
 
-def conectar() -> sqlite3.Connection:
+@contextmanager
+def conectar():
+    """Abre a conexão, faz commit/rollback e FECHA no fim do ``with``.
+
+    Usar a conexão direto no ``with`` (``with sqlite3.connect(...)``)
+    só faz commit/rollback: o context manager dela não fecha a
+    conexão. Aqui o fechamento é explícito, mesmo se der erro.
+    """
     conexao = sqlite3.connect(caminho_do_banco())
     conexao.row_factory = sqlite3.Row  # permite acessar colunas pelo nome
-    return conexao
+    try:
+        yield conexao
+        conexao.commit()
+    except Exception:
+        conexao.rollback()
+        raise
+    finally:
+        conexao.close()
 
 
 def criar_tabela() -> None:
