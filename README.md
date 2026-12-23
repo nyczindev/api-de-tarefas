@@ -177,3 +177,13 @@ já está pronta.
 - **v1.1.2** (22/12/2026) — campo desconhecido rejeitado com 422 e dependências de teste separadas.
 - **v1.1.0** (21/12/2026) — 🎯 Filtro por prioridade na listagem (`?prioridade=alta`)
 - **v1.0.0** (21/12/2026) — primeira versão pública, com release para download.
+
+
+## Rodando com Docker
+
+```bash
+docker build -t api-de-tarefas .
+docker run --rm -p 8000:8000 api-de-tarefas
+```
+
+Depois abra http://127.0.0.1:8000/docs. O banco SQLite fica dentro do container e é descartado ao remover o container. O build da imagem é validado no CI a cada push.
