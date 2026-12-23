@@ -143,6 +143,8 @@ api-de-tarefas/
 ├── tests/
 │   └── test_main.py       # testes com TestClient + pytest
 ├── docs/                  # banner e imagem de compartilhamento
+├── Dockerfile             # imagem Docker da API (porta 8000)
+├── .dockerignore          # arquivos que ficam fora da imagem Docker
 ├── .gitignore             # ignora o tarefas.db e o .venv
 ├── .github/workflows/     # CI: roda os testes a cada push (GitHub Actions)
 ├── CONTRIBUTING.md        # como contribuir
@@ -173,6 +175,8 @@ HTML/CSS/JavaScript). A paginação da listagem (`limite`/`deslocamento`)
 já está pronta.
 
 ## Changelog
+
+- **v1.2.0** (23/12/2026) — Docker (`Dockerfile` + `.dockerignore`, API na porta 8000) e CI validando o build da imagem e rodando os testes em matriz de versões do Python.
 
 - **v1.1.2** (22/12/2026) — campo desconhecido rejeitado com 422 e dependências de teste separadas.
 - **v1.1.0** (21/12/2026) — 🎯 Filtro por prioridade na listagem (`?prioridade=alta`)
