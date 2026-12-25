@@ -176,9 +176,11 @@ já está pronta.
 
 ## Changelog
 
+- **v1.2.1** (25/12/2026) — `CHANGELOG.md` padronizado com o histórico real das releases e resumo completo
 - **v1.2.0** (23/12/2026) — Docker (`Dockerfile` + `.dockerignore`, API na porta 8000) e CI validando o build da imagem e rodando os testes em matriz de versões do Python.
 
 - **v1.1.2** (22/12/2026) — campo desconhecido rejeitado com 422 e dependências de teste separadas.
+- **v1.1.1** (22/12/2026) — título só com espaços e PATCH com `null` rejeitados com 422, resumo contando todas as tarefas e busca escapando curingas do LIKE
 - **v1.1.0** (21/12/2026) — 🎯 Filtro por prioridade na listagem (`?prioridade=alta`)
 - **v1.0.0** (21/12/2026) — primeira versão pública, com release para download.
 
