@@ -45,6 +45,12 @@ class Prioridade(str, Enum):
     alta = "alta"
 
 
+class Ordenacao(str, Enum):
+    criacao = "criacao"
+    prioridade = "prioridade"
+    recentes = "recentes"
+
+
 class TarefaEntrada(BaseModel):
     """Dados que o cliente envia ao criar/atualizar uma tarefa."""
 
@@ -149,6 +155,10 @@ def listar_tarefas(
     busca: str | None = Query(
         default=None, description="Busca texto no título ou na descrição"
     ),
+    ordenar: Ordenacao = Query(
+        default=Ordenacao.criacao,
+        description="Ordem: criacao (padrão), prioridade (alta primeiro) ou recentes",
+    ),
     limite: int = Query(default=100, ge=1, le=500, description="Máximo de itens"),
     deslocamento: int = Query(default=0, ge=0, description="Itens a pular (paginação)"),
 ) -> list[dict]:
@@ -156,6 +166,7 @@ def listar_tarefas(
         status=status_filtro.value if status_filtro else None,
         prioridade=prioridade_filtro.value if prioridade_filtro else None,
         busca=busca.strip() if busca and busca.strip() else None,
+        ordenar=ordenar.value,
         limite=limite,
         deslocamento=deslocamento,
     )

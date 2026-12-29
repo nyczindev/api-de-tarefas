@@ -3,8 +3,10 @@
 Formato baseado em Keep a Changelog. Versões publicadas no GitHub Releases.
 
 ## [Unreleased]
+- Ordenação da listagem: `GET /tarefas?ordenar=prioridade` (alta primeiro) ou `?ordenar=recentes`; padrão continua a ordem de criação. 25 testes.
+
 ### Planejado (não lançado)
-- Paginação em GET /tarefas; autenticação simples por token (estudo)
+- Autenticação simples por token (estudo)
 
 ## [1.2.1] - 2026-12-25
 - `CHANGELOG.md` padronizado com o histórico real das releases e resumo do README completo.

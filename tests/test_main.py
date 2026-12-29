@@ -292,3 +292,29 @@ def test_conexao_do_banco_e_fechada_ao_sair_do_with(cliente):
         conexao.execute("SELECT 1")
     with pytest.raises(sqlite3.ProgrammingError):
         conexao.execute("SELECT 1")
+
+
+def test_listar_ordenando_por_prioridade_e_recentes(cliente):
+    cliente.post("/tarefas", json={"titulo": "Calma", "prioridade": "baixa"})
+    cliente.post("/tarefas", json={"titulo": "Urgente", "prioridade": "alta"})
+    cliente.post("/tarefas", json={"titulo": "Normal", "prioridade": "media"})
+    cliente.post("/tarefas", json={"titulo": "Outra urgente", "prioridade": "alta"})
+
+    por_prioridade = cliente.get("/tarefas", params={"ordenar": "prioridade"}).json()
+    assert [t["titulo"] for t in por_prioridade] == [
+        "Urgente",
+        "Outra urgente",
+        "Normal",
+        "Calma",
+    ]
+    recentes = cliente.get("/tarefas", params={"ordenar": "recentes"}).json()
+    assert [t["titulo"] for t in recentes] == [
+        "Outra urgente",
+        "Normal",
+        "Urgente",
+        "Calma",
+    ]
+    # Padrão continua sendo a ordem de criação; valor inválido é 422.
+    padrao = cliente.get("/tarefas").json()
+    assert [t["titulo"] for t in padrao][0] == "Calma"
+    assert cliente.get("/tarefas", params={"ordenar": "alfabetica"}).status_code == 422

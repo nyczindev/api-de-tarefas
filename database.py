@@ -78,6 +78,7 @@ def listar_tarefas(
     status: str | None = None,
     prioridade: str | None = None,
     busca: str | None = None,
+    ordenar: str = "criacao",
     limite: int = 100,
     deslocamento: int = 0,
 ) -> list[dict]:
@@ -103,9 +104,20 @@ def listar_tarefas(
         termo = f"%{escapado}%"
         parametros.extend([termo, termo])
     onde = f"WHERE {' AND '.join(condicoes)}" if condicoes else ""
+    # Lista fechada de ordenações (nunca texto vindo do cliente no SQL):
+    # prioridade coloca alta > media > baixa, desempate pela criação.
+    ordenacoes = {
+        "criacao": "id",
+        "recentes": "id DESC",
+        "prioridade": (
+            "CASE prioridade WHEN 'alta' THEN 0 WHEN 'media' THEN 1 "
+            "ELSE 2 END, id"
+        ),
+    }
+    ordem = ordenacoes.get(ordenar, "id")
     with conectar() as conexao:
         linhas = conexao.execute(
-            f"SELECT * FROM tarefas {onde} ORDER BY id LIMIT ? OFFSET ?",
+            f"SELECT * FROM tarefas {onde} ORDER BY {ordem} LIMIT ? OFFSET ?",
             (*parametros, limite, deslocamento),
         ).fetchall()
     return [_linha_para_dict(linha) for linha in linhas]

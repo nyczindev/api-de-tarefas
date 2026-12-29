@@ -20,7 +20,7 @@ navegador em `/docs`.
 
 - ➕ `POST /tarefas` — cria uma tarefa (título, descrição, status, prioridade)
 - 🎯 Filtro por prioridade na listagem (`?prioridade=alta`)
-- 📋 `GET /tarefas` — lista com filtro `?status=pendente`, busca `?busca=texto` e paginação `?limite=20&deslocamento=0`
+- 📋 `GET /tarefas` — lista com filtro `?status=pendente`, busca `?busca=texto`, ordenação `?ordenar=prioridade` (ou `recentes`; padrão é a ordem de criação) e paginação `?limite=20&deslocamento=0`
 - 🔎 `GET /tarefas/{id}` — busca uma tarefa pelo id
 - ✏️ `PUT /tarefas/{id}` — atualiza uma tarefa (todos os campos)
 - 🩹 `PATCH /tarefas/{id}` — atualiza só os campos enviados
@@ -127,7 +127,7 @@ Os testes usam um banco SQLite temporário (variável de ambiente
 completo (incluindo atualização parcial com `PATCH` e `PATCH` com
 `null` sendo rejeitado), os filtros por status e por prioridade, a
 busca por texto (com `%`/`_` tratados como texto literal, não curinga
-do `LIKE`), a paginação (`limite`/`deslocamento`, inclusive os limites
+do `LIKE`), a ordenação por prioridade/recentes, a paginação (`limite`/`deslocamento`, inclusive os limites
 inválidos), o resumo por status/prioridade (inclusive com mais de 500
 tarefas), as validações (título vazio/só espaços/no limite de 120
 caracteres, status inválido, campo desconhecido) e os erros 404/422.
